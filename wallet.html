@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLEXBAR — المحفظة</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .wallet-layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+
+  .portfolio-header {
+    background: linear-gradient(135deg, #0f1c30 0%, #111c2e 50%, #0a1520 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 30px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .portfolio-header::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(245,166,35,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .ph-label { font-size: 12px; color: var(--t2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .ph-total { font-size: 40px; font-weight: 900; font-family: var(--mono); color: var(--t1); letter-spacing: -1px; }
+  .ph-sub { font-size: 14px; margin-top: 4px; }
+  .ph-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+  .mini-stat {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    flex: 1;
+  }
+  .ms-label { font-size: 11px; color: var(--t2); margin-bottom: 4px; }
+  .ms-val { font-size: 18px; font-weight: 800; font-family: var(--mono); }
+
+  .portfolio-mini-stats { display: flex; gap: 12px; margin-bottom: 20px; }
+
+  /* Asset rows */
+  .asset-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(30,42,58,0.5);
+    transition: background 0.15s; cursor: pointer;
+  }
+  .asset-row:hover { background: var(--bg3); }
+  .asset-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+  .asset-name { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+  .asset-full { font-size: 11px; color: var(--t2); }
+  .asset-amount { font-size: 13px; font-family: var(--mono); text-align: left; }
+  .asset-usdt  { font-size: 11px; color: var(--t2); font-family: var(--mono); }
+  .asset-pnl   { font-size: 12px; font-family: var(--mono); text-align: left; min-width: 90px; }
+  .asset-pct   { font-size: 11px; font-family: var(--mono); }
+  .asset-alloc { font-size: 12px; font-family: var(--mono); color: var(--t2); min-width: 45px; text-align: left; }
+
+  .alloc-bar-wrap { width: 80px; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .alloc-bar { height: 100%; border-radius: 3px; background: var(--gold); }
+
+  /* Pie chart */
+  .pie-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto 20px; }
+  #pieChart { width: 160px; height: 160px; }
+
+  .pie-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; pointer-events: none;
+  }
+  .pie-center-val { font-size: 16px; font-weight: 900; font-family: var(--mono); }
+  .pie-center-lbl { font-size: 10px; color: var(--t2); }
+
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; border-bottom: 1px solid rgba(30,42,58,0.4); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* History tabs */
+  .hist-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .hist-tab { padding: 10px 18px; font-size: 13px; font-weight: 700; color: var(--t2); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .hist-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* Deposit/Withdraw modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 999; align-items: center; justify-content: center; }
+  .modal.show { display: flex; }
+  .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; width: 400px; max-height: 90vh; overflow-y: auto; animation: fadeInUp 0.3s ease; }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+  .modal-close { float: left; background: none; border: none; color: var(--t2); font-size: 20px; cursor: pointer; line-height: 1; }
+</style>
+</head>
+<body>
+
+<header class="fb-header">
+  <a href="index.html" class="fb-logo">
+    <div class="fb-logo-mark">⚡</div>
+    FLEXBAR
+  </a>
+  <nav class="fb-nav">
+    <a class="nav-link" href="index.html">الرئيسية</a>
+    <a class="nav-link" href="markets.html">الأسواق</a>
+    <a class="nav-link" href="trade.html">التداول</a>
+    <a class="nav-link active" href="wallet.html">المحفظة</a>
+    <a class="nav-link" href="admin.html">لوحة التحكم</a>
+  </nav>
+  <div class="fb-header-right">
+    <span style="font-size:12px;color:var(--t2)">Ahmed Karim</span>
+    <span class="tag tag-gold" style="font-size:10px;">KYC ✓</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- Portfolio header -->
+  <div class="portfolio-header fade-in">
+    <div class="ph-label">إجمالي قيمة المحفظة</div>
+    <div class="ph-total" id="portfolioTotal">$—</div>
+    <div class="ph-sub" id="portfolioPnl"></div>
+    <div class="ph-actions">
+      <button class="btn btn-gold" onclick="openModal('deposit')">إيداع ＋</button>
+      <button class="btn btn-ghost" onclick="openModal('withdraw')">سحب →</button>
+      <button class="btn btn-ghost" onclick="location.href='trade.html'">تداول</button>
+    </div>
+  </div>
+
+  <!-- Mini stats -->
+  <div class="portfolio-mini-stats fade-in">
+    <div class="mini-stat">
+      <div class="ms-label">إجمالي الربح/الخسارة</div>
+      <div class="ms-val up" id="totalPnl">$—</div>
+    </div>
+    <div class="mini-stat">
+      <div class="ms-label">عدد الأصول</div>
+      <div class="ms-val">5</div>
+    </div>
+    <div class="mini-stat">
+      <div class="ms-label">أفضل أداء</div>
+      <div class="ms-val text-green" id="bestPerf">SOL +11%</div>
+    </div>
+    <div class="mini-stat">
+      <div class="ms-label">نسبة ربحية</div>
+      <div class="ms-val text-gold">68.4%</div>
+    </div>
+  </div>
+
+  <div class="wallet-layout">
+
+    <!-- LEFT: Assets + history -->
+    <div>
+      <!-- Assets table -->
+      <div class="card" style="padding:0; overflow:hidden; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 16px 12px;">
+          <div class="section-title" style="margin:0;">أصولي</div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);cursor:pointer;">
+            <input type="checkbox" id="hideSmall"> إخفاء الصغيرة
+          </label>
+        </div>
+        <div style="display:flex; padding: 6px 16px; border-bottom:1px solid var(--border);">
+          <span style="flex:1.5; font-size:10px;color:var(--t3);font-weight:700;text-transform:uppercase;">الأصل</span>
+          <span style="flex:1; font-size:10px;color:var(--t3);font-weight:700;text-align:left;">المحتوى</span>
+          <span style="min-width:100px; font-size:10px;color:var(--t3);font-weight:700;text-align:left;">ر/خ غير محقق</span>
+          <span style="min-width:90px; font-size:10px;color:var(--t3);font-weight:700;text-align:left;">التوزيع</span>
+          <span style="min-width:80px; font-size:10px;color:var(--t3);font-weight:700;text-align:left;"></span>
+        </div>
+        <div id="assetList"></div>
+      </div>
+
+      <!-- History -->
+      <div class="card" style="padding:16px 0 0;">
+        <div class="hist-tabs">
+          <div class="hist-tab active" onclick="showTab(this,'trades')">سجل التداول</div>
+          <div class="hist-tab" onclick="showTab(this,'deposits')">الإيداعات</div>
+          <div class="hist-tab" onclick="showTab(this,'orders')">الأوامر المفتوحة</div>
+        </div>
+
+        <div id="tab-trades" class="hist-content" style="padding:0 16px 16px;">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th>الزوج</th><th>النوع</th><th>السعر</th><th>الكمية</th><th>المجموع</th><th>الرسوم</th><th>الوقت</th><th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="tradeHistory"></tbody>
+          </table>
+        </div>
+
+        <div id="tab-deposits" class="hist-content" style="display:none; padding:0 16px 16px;">
+          <table class="fb-table">
+            <thead>
+              <tr><th>الأصل</th><th>المبلغ</th><th>الشبكة</th><th>رقم المعاملة</th><th>الوقت</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="depositHistory"></tbody>
+          </table>
+        </div>
+
+        <div id="tab-orders" class="hist-content" style="display:none; padding:0 16px 16px;">
+          <table class="fb-table">
+            <thead>
+              <tr><th>الزوج</th><th>النوع</th><th>الاتجاه</th><th>السعر</th><th>الكمية</th><th>الوقت</th><th></th></tr>
+            </thead>
+            <tbody id="openOrders"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Pie + allocation -->
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="section-title">توزيع المحفظة</div>
+        <div class="pie-wrap">
+          <canvas id="pieChart"></canvas>
+          <div class="pie-center">
+            <div class="pie-center-val" id="pie-center-val">—</div>
+            <div class="pie-center-lbl">إجمالي</div>
+          </div>
+        </div>
+        <div id="pieLegend"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">معلومات الحساب</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+          <div class="flex justify-between"><span class="text-muted">المستخدم</span><span>Ahmed Karim</span></div>
+          <div class="flex justify-between"><span class="text-muted">مستوى KYC</span><span class="tag tag-gold">مستوى 2</span></div>
+          <div class="flex justify-between"><span class="text-muted">تاريخ الانضمام</span><span class="text-mono">2024-03-15</span></div>
+          <div class="flex justify-between"><span class="text-muted">حد السحب اليومي</span><span class="text-mono">$50,000</span></div>
+          <div class="flex justify-between"><span class="text-muted">رسوم التداول</span><span class="tag tag-green">0.1%</span></div>
+          <div class="divider"></div>
+          <button class="btn btn-ghost" style="width:100%;" onclick="openModal('deposit')">إيداع عملة رقمية</button>
+          <button class="btn btn-ghost" style="width:100%;" onclick="openModal('withdraw')">سحب</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEPOSIT MODAL -->
+<div class="modal" id="depositModal">
+  <div class="modal-card">
+    <div class="flex justify-between items-center mb-12">
+      <div class="modal-title" style="margin:0;">إيداع عملة رقمية</div>
+      <button class="modal-close" onclick="closeModal('deposit')">✕</button>
+    </div>
+    <div class="tf-group">
+      <div class="tf-label" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;font-size:13px;color:var(--t1);">اختر العملة</div>
+      <div class="fb-input-wrap">
+        <select class="fb-input" style="cursor:pointer;">
+          <option>BTC — Bitcoin</option>
+          <option>ETH — Ethereum</option>
+          <option>USDT — Tether</option>
+        </select>
+      </div>
+    </div>
+    <div class="tf-group">
+      <div style="font-size:13px; margin-bottom:6px; color:var(--t1);">اختر الشبكة</div>
+      <div style="display:flex; gap:8px;">
+        <button class="ot-btn active" style="flex:1;" onclick="setNet(this)">TRC20</button>
+        <button class="ot-btn" style="flex:1;" onclick="setNet(this)">ERC20</button>
+        <button class="ot-btn" style="flex:1;" onclick="setNet(this)">BEP20</button>
+      </div>
+    </div>
+    <div style="background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:20px; text-align:center; margin:16px 0;">
+      <div style="width:120px;height:120px;background:var(--bg3);border-radius:8px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--t3);">QR Code</div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:8px;">عنوان الإيداع</div>
+      <div style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--gold);">TXc9K3m2...8f4Lq7nR</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px;">📋 نسخ العنوان</button>
+    </div>
+    <div style="background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.2);border-radius:8px;padding:12px;font-size:12px;color:var(--gold);">
+      ⚠️ تأكد من اختيار الشبكة الصحيحة. إرسال عملة غير متوافقة قد يؤدي لخسارة الأصول.
+    </div>
+  </div>
+</div>
+
+<!-- WITHDRAW MODAL -->
+<div class="modal" id="withdrawModal">
+  <div class="modal-card">
+    <div class="flex justify-between items-center mb-12">
+      <div class="modal-title" style="margin:0;">سحب عملة رقمية</div>
+      <button class="modal-close" onclick="closeModal('withdraw')">✕</button>
+    </div>
+    <div class="tf-group" style="margin-bottom:12px;">
+      <div style="font-size:13px; margin-bottom:6px; color:var(--t1);">العملة</div>
+      <div class="fb-input-wrap"><div class="fb-input-unit">💎</div><select class="fb-input"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
+    </div>
+    <div class="tf-group" style="margin-bottom:12px;">
+      <div style="font-size:13px; margin-bottom:6px; color:var(--t1);">عنوان المستلم</div>
+      <div class="fb-input-wrap"><input class="fb-input" placeholder="أدخل عنوان المحفظة..."></div>
+    </div>
+    <div class="tf-group" style="margin-bottom:12px;">
+      <div class="tf-label"><span style="color:var(--t1);">المبلغ</span><span style="color:var(--t2);">المتاح: 8,420 USDT</span></div>
+      <div class="fb-input-wrap"><div class="fb-input-unit">USDT</div><input class="fb-input" placeholder="0.00"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--t2);margin:10px 0;">
+      <span>رسوم السحب</span><span class="text-mono">1.00 USDT</span>
+    </div>
+    <button class="btn btn-gold" style="width:100%;padding:12px;">تأكيد السحب</button>
+    <div style="text-align:center;font-size:11px;color:var(--t3);margin-top:10px;">سيصل خلال 10-30 دقيقة</div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const PIE_COLORS = ['#f5a623','#00e5a0','#0090ff','#8b5cf6','#ff4560'];
+const names = {BTC:'Bitcoin',ETH:'Ethereum',BNB:'BNB',SOL:'Solana',USDT:'Tether'};
+
+function buildWallet() {
+  const portfolio = FLEXBAR.user.portfolio;
+  const total = FLEXBAR.portfolioValue();
+
+  document.getElementById('portfolioTotal').textContent = FLEXBAR.fmt.usd(total);
+  document.getElementById('pie-center-val').textContent = '$' + FLEXBAR.fmt.big(total);
+
+  let totalPnl = 0;
+  const assets = Object.entries(portfolio).map(([sym, pos]) => {
+    const price = sym === 'USDT' ? 1 : (FLEXBAR.prices[sym]?.price || 0);
+    const val = pos.amount * price;
+    const { pnl } = FLEXBAR.fmt.pnl(pos.amount, pos.avgBuy, price);
+    totalPnl += pnl;
+    return { sym, pos, price, val, pnl, pct: val / total * 100 };
+  }).sort((a, b) => b.val - a.val);
+
+  document.getElementById('totalPnl').textContent = (totalPnl >= 0 ? '+' : '') + FLEXBAR.fmt.usd(totalPnl);
+  document.getElementById('totalPnl').className = 'ms-val ' + (totalPnl >= 0 ? 'up' : 'down');
+  document.getElementById('portfolioPnl').innerHTML = `<span class="${totalPnl >= 0 ? 'up' : 'down'}">${totalPnl >= 0 ? '+' : ''}${FLEXBAR.fmt.usd(totalPnl)} ربح/خسارة غير محققة</span>`;
+
+  // Pie chart
+  const canvas = document.getElementById('pieChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 160; canvas.height = 160;
+  let angle = -Math.PI / 2;
+  assets.forEach((a, i) => {
+    const slice = (a.pct / 100) * 2 * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(80, 80);
+    ctx.arc(80, 80, 75, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = PIE_COLORS[i % PIE_COLORS.length];
+    ctx.fill();
+    angle += slice;
+  });
+  // Inner circle
+  ctx.beginPath();
+  ctx.arc(80, 80, 52, 0, 2 * Math.PI);
+  ctx.fillStyle = '#131b28';
+  ctx.fill();
+
+  // Legend
+  document.getElementById('pieLegend').innerHTML = assets.map((a, i) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${PIE_COLORS[i % PIE_COLORS.length]}"></div>
+      <span style="flex:1;">${a.sym}</span>
+      <span class="text-mono" style="color:var(--t2);">${a.pct.toFixed(1)}%</span>
+      <span class="text-mono">${FLEXBAR.fmt.usd(a.val)}</span>
+    </div>
+  `).join('');
+
+  // Asset list
+  document.getElementById('assetList').innerHTML = assets.map((a, i) => {
+    const pnlPct = ((a.price - a.pos.avgBuy) / a.pos.avgBuy * 100);
+    const isUp = a.pnl >= 0;
+    return `
+      <div class="asset-row" onclick="location.href='trade.html'">
+        <div class="asset-icon">${FLEXBAR.icons[a.sym] || '◉'}</div>
+        <div style="flex:1.5;">
+          <div class="asset-name">${a.sym}</div>
+          <div class="asset-full">${names[a.sym] || a.sym}</div>
+        </div>
+        <div style="flex:1;">
+          <div class="asset-amount">${a.pos.amount} ${a.sym}</div>
+          <div class="asset-usdt">${FLEXBAR.fmt.usd(a.val)}</div>
+        </div>
+        <div class="asset-pnl ${isUp ? 'up' : 'down'}" style="min-width:100px;">
+          ${isUp ? '+' : ''}${FLEXBAR.fmt.usd(a.pnl)}<br>
+          <span class="asset-pct">${FLEXBAR.fmt.pct(pnlPct)}</span>
+        </div>
+        <div style="min-width:90px;">
+          <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:${a.pct}%; background:${PIE_COLORS[i]}"></div></div>
+          <div class="asset-alloc">${a.pct.toFixed(1)}%</div>
+        </div>
+        <div style="min-width:80px; text-align:left;">
+          <button class="btn btn-gold btn-xs" onclick="event.stopPropagation(); location.href='trade.html'">تداول</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Trade history
+  document.getElementById('tradeHistory').innerHTML = FLEXBAR.user.tradeHistory.map(t => `
+    <tr>
+      <td class="mono">${t.pair}</td>
+      <td><span class="tag ${t.side === 'Buy' ? 'tag-green' : 'tag-red'}">${t.side === 'Buy' ? 'شراء' : 'بيع'}</span></td>
+      <td class="mono">${t.price.toLocaleString()}</td>
+      <td class="mono">${t.qty}</td>
+      <td class="mono">${t.total.toLocaleString()}</td>
+      <td class="mono text-muted">${t.fee}</td>
+      <td class="text-muted" style="font-size:11px;">${t.time}</td>
+      <td><span class="tag tag-green">${t.status}</span></td>
+    </tr>`).join('');
+
+  // Deposit history
+  document.getElementById('depositHistory').innerHTML = FLEXBAR.user.depositHistory.map(d => `
+    <tr>
+      <td class="mono">${d.asset}</td>
+      <td class="mono text-green">+${d.amount}</td>
+      <td><span class="tag tag-blue">${d.network}</span></td>
+      <td class="mono text-muted" style="font-size:10px;">${d.txHash}</td>
+      <td class="text-muted" style="font-size:11px;">${d.time}</td>
+      <td><span class="tag tag-green">${d.status}</span></td>
+    </tr>`).join('');
+
+  // Open orders
+  document.getElementById('openOrders').innerHTML = FLEXBAR.user.openOrders.map(o => `
+    <tr>
+      <td class="mono">${o.pair}</td>
+      <td><span class="tag tag-blue">${o.type}</span></td>
+      <td><span class="${o.side === 'Buy' ? 'up' : 'down'}">${o.side === 'Buy' ? 'شراء' : 'بيع'}</span></td>
+      <td class="mono">${o.price.toLocaleString()}</td>
+      <td class="mono">${o.qty}</td>
+      <td class="text-muted" style="font-size:11px;">${o.time}</td>
+      <td><button class="btn btn-ghost btn-xs" style="color:var(--red); border-color:var(--red);">إلغاء</button></td>
+    </tr>`).join('');
+}
+
+buildWallet();
+FLEXBAR.onPriceUpdate(() => buildWallet());
+
+// Tabs
+function showTab(el, id) {
+  document.querySelectorAll('.hist-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.hist-content').forEach(t => t.style.display = 'none');
+  el.classList.add('active');
+  document.getElementById('tab-' + id).style.display = 'block';
+}
+
+// Modals
+function openModal(type) {
+  document.getElementById(type + 'Modal').classList.add('show');
+}
+function closeModal(type) {
+  document.getElementById(type + 'Modal').classList.remove('show');
+}
+
+function setNet(el) {
+  el.closest('div').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

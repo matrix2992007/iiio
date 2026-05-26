@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLEXBAR — لوحة التحكم</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .admin-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 58px); }
+
+  /* Sidebar */
+  .admin-sidebar {
+    background: var(--bg1);
+    border-left: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky; top: 58px; height: calc(100vh - 58px);
+    overflow-y: auto;
+  }
+
+  .admin-sidebar-title { font-size: 10px; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: 1px; padding: 0 18px; margin-bottom: 8px; margin-top: 16px; }
+
+  .admin-nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; font-size: 13px; font-weight: 600;
+    color: var(--t2); cursor: pointer; transition: all 0.2s;
+    border-right: 3px solid transparent;
+  }
+  .admin-nav-item:hover { color: var(--t1); background: var(--bg3); }
+  .admin-nav-item.active { color: var(--gold); background: rgba(245,166,35,0.08); border-right-color: var(--gold); }
+  .admin-nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .admin-nav-item .badge { margin-right: auto; background: var(--red); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 10px; font-family: var(--mono); }
+  .admin-nav-item .badge-gold { background: rgba(245,166,35,0.2); color: var(--gold); }
+
+  /* Main content */
+  .admin-main { padding: 24px; overflow-x: hidden; }
+
+  .admin-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .admin-title { font-size: 22px; font-weight: 900; }
+  .admin-sub { font-size: 12px; color: var(--t2); margin-top: 3px; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .sc-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 12px; }
+  .sc-label { font-size: 11px; color: var(--t2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .sc-value { font-size: 26px; font-weight: 900; font-family: var(--mono); }
+  .sc-sub { font-size: 12px; margin-top: 4px; }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .chart-card-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .chart-card-sub { font-size: 11px; color: var(--t2); margin-bottom: 14px; }
+  .chart-canvas-wrap { height: 120px; position: relative; }
+  .chart-canvas-wrap canvas { width: 100% !important; height: 100% !important; }
+
+  /* Bottom row */
+  .bottom-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+
+  /* User table */
+  .user-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .status-active    { background: rgba(0,229,160,0.1);  color: var(--green); }
+  .status-pending   { background: rgba(245,166,35,0.1); color: var(--gold); }
+  .status-suspended { background: rgba(255,69,96,0.1);  color: var(--red); }
+
+  /* System health */
+  .health-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .health-item:last-child { border-bottom: none; }
+  .health-name { font-size: 13px; font-weight: 600; flex: 1; }
+  .health-bar-wrap { width: 120px; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .health-bar { height: 100%; border-radius: 3px; background: var(--green); transition: width 1s; }
+  .health-val { font-family: var(--mono); font-size: 12px; font-weight: 700; min-width: 50px; text-align: left; }
+
+  /* Alerts */
+  .alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 12px; line-height: 1.6; }
+  .alert-warn { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.2); }
+  .alert-info { background: rgba(0,144,255,0.08);  border: 1px solid rgba(0,144,255,0.2); }
+  .alert-err  { background: rgba(255,69,96,0.08);  border: 1px solid rgba(255,69,96,0.2); }
+
+  /* KYC table section */
+  #section-kyc, #section-withdrawals, #section-settings { display: none; }
+
+  /* Toggle password */
+  .settings-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .settings-row:last-child { border-bottom: none; }
+  .toggle { width: 42px; height: 22px; background: var(--bg3); border-radius: 11px; cursor: pointer; position: relative; transition: background 0.3s; flex-shrink: 0; }
+  .toggle.on { background: var(--green); }
+  .toggle::after { content:''; position:absolute; top:3px; right:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition: transform 0.3s; }
+  .toggle.on::after { transform: translateX(-20px); }
+</style>
+</head>
+<body>
+
+<header class="fb-header">
+  <a href="index.html" class="fb-logo"><div class="fb-logo-mark">⚡</div>FLEXBAR</a>
+  <nav class="fb-nav">
+    <a class="nav-link" href="index.html">الرئيسية</a>
+    <a class="nav-link" href="markets.html">الأسواق</a>
+    <a class="nav-link" href="trade.html">التداول</a>
+    <a class="nav-link" href="wallet.html">المحفظة</a>
+    <a class="nav-link active" href="admin.html">لوحة التحكم</a>
+  </nav>
+  <div class="fb-header-right">
+    <span class="tag tag-red" style="font-size:10px;">🔒 ADMIN</span>
+    <span style="font-size:12px;color:var(--t2);">Super Admin</span>
+  </div>
+</header>
+
+<div class="admin-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-title">الرئيسية</div>
+    <div class="admin-nav-item active" onclick="showSection('dashboard',this)"><span class="nav-icon">📊</span> لوحة المعلومات</div>
+    <div class="admin-nav-item" onclick="showSection('users',this)"><span class="nav-icon">👥</span> المستخدمون</div>
+
+    <div class="admin-sidebar-title">العمليات</div>
+    <div class="admin-nav-item" onclick="showSection('kyc',this)"><span class="nav-icon">🪪</span> طلبات KYC <span class="badge">142</span></div>
+    <div class="admin-nav-item" onclick="showSection('withdrawals',this)"><span class="nav-icon">💸</span> طلبات السحب <span class="badge">38</span></div>
+
+    <div class="admin-sidebar-title">النظام</div>
+    <div class="admin-nav-item" onclick="showSection('settings',this)"><span class="nav-icon">⚙️</span> الإعدادات</div>
+    <div class="admin-nav-item"><span class="nav-icon">🔔</span> الإشعارات <span class="badge badge-gold">27</span></div>
+    <div class="admin-nav-item"><span class="nav-icon">📄</span> السجلات</div>
+
+    <div style="padding: 16px 18px; margin-top: 20px;">
+      <div style="background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.15); border-radius:8px; padding:12px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:700;margin-bottom:4px;">
+          <span class="pulse-dot"></span> النظام يعمل
+        </div>
+        <div style="font-size:11px;color:var(--t2);">جميع الخدمات تعمل بشكل طبيعي</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="admin-main">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="section-dashboard">
+      <div class="admin-header-bar">
+        <div>
+          <div class="admin-title">لوحة المعلومات</div>
+          <div class="admin-sub">آخر تحديث: الآن <span class="pulse-dot" style="margin-right:6px;"></span></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost btn-sm">تصدير CSV</button>
+          <button class="btn btn-gold btn-sm">تقرير يومي</button>
+        </div>
+      </div>
+
+      <!-- KPI Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="sc-icon" style="background:rgba(245,166,35,0.1);">👥</div>
+          <div class="sc-label">إجمالي المستخدمين</div>
+          <div class="sc-value" id="kpi-users">84,231</div>
+          <div class="sc-sub up">+312 هذا الأسبوع</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:rgba(0,229,160,0.1);">📈</div>
+          <div class="sc-label">حجم التداول 24س</div>
+          <div class="sc-value text-green" id="kpi-vol">$2.41B</div>
+          <div class="sc-sub up">+8.4% عن الأمس</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:rgba(0,144,255,0.1);">💰</div>
+          <div class="sc-label">الإيرادات 24س</div>
+          <div class="sc-value text-blue" id="kpi-rev">$241K</div>
+          <div class="sc-sub up">+8.4% رسوم التداول</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:rgba(139,92,246,0.1);">🔥</div>
+          <div class="sc-label">نشطون اليوم</div>
+          <div class="sc-value text-gold" id="kpi-active">12,488</div>
+          <div class="sc-sub" style="color:var(--t2);">14.8% من الكل</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-title">حجم التداول الأسبوعي</div>
+          <div class="chart-card-sub">بالمليار دولار</div>
+          <div class="chart-canvas-wrap"><canvas id="volChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">الإيرادات الأسبوعية</div>
+          <div class="chart-card-sub">بالألف دولار</div>
+          <div class="chart-canvas-wrap"><canvas id="revChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">نمو المستخدمين</div>
+          <div class="chart-card-sub">إجمالي المستخدمين</div>
+          <div class="chart-canvas-wrap"><canvas id="usersChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Bottom row -->
+      <div class="bottom-row">
+        <!-- Recent users -->
+        <div class="chart-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div class="chart-card-title" style="margin:0;">أحدث المستخدمين</div>
+            <button class="btn btn-ghost btn-xs" onclick="showSection('users', document.querySelector('[onclick*=users]'))">عرض الكل</button>
+          </div>
+          <table class="fb-table">
+            <thead>
+              <tr><th>المستخدم</th><th>KYC</th><th>تاريخ الانضمام</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="recentUsers"></tbody>
+          </table>
+        </div>
+
+        <!-- System health + alerts -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="chart-card">
+            <div class="chart-card-title" style="margin-bottom:14px;">صحة النظام</div>
+            <div id="healthList"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title" style="margin-bottom:12px;">تنبيهات النظام</div>
+            <div class="alert alert-warn"><span>⚠️</span><span>142 طلب KYC بانتظار المراجعة</span></div>
+            <div class="alert alert-info"><span>ℹ️</span><span>تحديث النظام مجدول الجمعة 02:00 UTC</span></div>
+            <div class="alert alert-err"><span>🔴</span><span>38 طلب سحب يتجاوز حد المراجعة</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== USERS ===== -->
+    <div id="section-users" style="display:none;">
+      <div class="admin-header-bar">
+        <div>
+          <div class="admin-title">إدارة المستخدمين</div>
+          <div class="admin-sub">84,231 مستخدم مسجل</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <input placeholder="🔍 بحث..." style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--t1);font-size:12px;outline:none;font-family:var(--arabic);width:200px;">
+          <button class="btn btn-gold btn-sm">+ إضافة مستخدم</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card"><div class="sc-label">إجمالي</div><div class="sc-value">84,231</div></div>
+        <div class="stat-card"><div class="sc-label">موثق KYC</div><div class="sc-value text-green">61,204</div></div>
+        <div class="stat-card"><div class="sc-label">معلق</div><div class="sc-value text-gold">142</div></div>
+        <div class="stat-card"><div class="sc-label">محظور</div><div class="sc-value text-red">87</div></div>
+      </div>
+
+      <div class="chart-card">
+        <table class="fb-table">
+          <thead>
+            <tr><th>#</th><th>الاسم</th><th>البريد الإلكتروني</th><th>KYC</th><th>تاريخ الانضمام</th><th>الحالة</th><th>الإجراءات</th></tr>
+          </thead>
+          <tbody id="fullUserTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== KYC ===== -->
+    <div id="section-kyc">
+      <div class="admin-header-bar">
+        <div>
+          <div class="admin-title">طلبات التحقق KYC</div>
+          <div class="admin-sub">142 طلب بانتظار المراجعة</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+          <div class="stat-card"><div class="sc-label">قيد الانتظار</div><div class="sc-value text-gold">142</div></div>
+          <div class="stat-card"><div class="sc-label">مقبول اليوم</div><div class="sc-value text-green">38</div></div>
+          <div class="stat-card"><div class="sc-label">مرفوض اليوم</div><div class="sc-value text-red">7</div></div>
+        </div>
+        <table class="fb-table">
+          <thead><tr><th>المستخدم</th><th>نوع الطلب</th><th>البلد</th><th>وقت الطلب</th><th>الأولوية</th><th>الإجراءات</th></tr></thead>
+          <tbody>
+            <tr><td>Sara Al-Mansouri</td><td><span class="tag tag-blue">مستوى 2</span></td><td>🇸🇦 السعودية</td><td>2026-05-17 09:14</td><td><span class="tag tag-red">عالية</span></td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">قبول</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+            <tr><td>Mohamed Khalid</td><td><span class="tag tag-gold">مستوى 1</span></td><td>🇪🇬 مصر</td><td>2026-05-17 08:45</td><td><span class="tag tag-gold">متوسطة</span></td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">قبول</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+            <tr><td>Layla Hassan</td><td><span class="tag tag-blue">مستوى 2</span></td><td>🇦🇪 الإمارات</td><td>2026-05-16 22:30</td><td><span class="tag tag-gray">عادية</span></td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">قبول</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+            <tr><td>Omar Farouq</td><td><span class="tag tag-gold">مستوى 1</span></td><td>🇯🇴 الأردن</td><td>2026-05-16 18:12</td><td><span class="tag tag-gray">عادية</span></td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">قبول</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== WITHDRAWALS ===== -->
+    <div id="section-withdrawals">
+      <div class="admin-header-bar">
+        <div>
+          <div class="admin-title">طلبات السحب</div>
+          <div class="admin-sub">38 طلب بانتظار الموافقة</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+          <div class="stat-card"><div class="sc-label">قيد المراجعة</div><div class="sc-value text-gold">38</div></div>
+          <div class="stat-card"><div class="sc-label">إجمالي المبلغ</div><div class="sc-value text-green">$1.24M</div></div>
+          <div class="stat-card"><div class="sc-label">منجز اليوم</div><div class="sc-value">124</div></div>
+        </div>
+        <table class="fb-table">
+          <thead><tr><th>المستخدم</th><th>العملة</th><th>المبلغ</th><th>الشبكة</th><th>العنوان</th><th>الوقت</th><th>الإجراءات</th></tr></thead>
+          <tbody>
+            <tr><td>Ahmed Karim</td><td class="mono">USDT</td><td class="mono text-green">5,000</td><td><span class="tag tag-blue">TRC20</span></td><td class="mono" style="font-size:10px;">TXc9...8f4L</td><td class="text-muted" style="font-size:11px;">2026-05-17 10:22</td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">موافقة</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+            <tr><td>Sara Mansouri</td><td class="mono">BTC</td><td class="mono text-green">0.15</td><td><span class="tag tag-gold">BTC</span></td><td class="mono" style="font-size:10px;">1A2b...9Z</td><td class="text-muted" style="font-size:11px;">2026-05-17 09:50</td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">موافقة</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+            <tr><td>Khalid Ibrahim</td><td class="mono">ETH</td><td class="mono text-green">2.5</td><td><span class="tag tag-blue">ERC20</span></td><td class="mono" style="font-size:10px;">0xAb...3f7</td><td class="text-muted" style="font-size:11px;">2026-05-17 08:14</td>
+              <td><button class="btn btn-green btn-xs" style="margin-left:4px;">موافقة</button><button class="btn btn-red btn-xs">رفض</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div id="section-settings">
+      <div class="admin-header-bar">
+        <div>
+          <div class="admin-title">إعدادات المنصة</div>
+          <div class="admin-sub">تحكم في إعدادات النظام والأمان</div>
+        </div>
+        <button class="btn btn-gold btn-sm">حفظ التغييرات</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div class="settings-section">
+            <div class="section-title">إعدادات التداول</div>
+            <div class="settings-row"><span>تفعيل التداول الفوري</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>تفعيل العقود الآجلة</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>وضع الصيانة</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row">
+              <span>رسوم التداول</span>
+              <div class="fb-input-wrap" style="width:120px;">
+                <input class="fb-input" value="0.1" style="text-align:left;">
+                <div class="fb-input-unit">%</div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="section-title">إعدادات السحب</div>
+            <div class="settings-row"><span>تفعيل طلبات السحب</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>مراجعة يدوية للمبالغ الكبيرة</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row">
+              <span>الحد الأدنى للمراجعة</span>
+              <div class="fb-input-wrap" style="width:140px;">
+                <div class="fb-input-unit">USDT</div>
+                <input class="fb-input" value="10,000" style="text-align:left;">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="settings-section">
+            <div class="section-title">إعدادات الأمان</div>
+            <div class="settings-row"><span>إلزامية 2FA للسحب</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>تحقق KYC مطلوب للتداول</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>حظر الـ VPN</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row">
+              <span>حد محاولات تسجيل الدخول</span>
+              <div class="fb-input-wrap" style="width:100px;">
+                <input class="fb-input" value="5" style="text-align:left;">
+              </div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="section-title">حالة النظام</div>
+            <div id="settingsHealth"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const ad = FLEXBAR.admin;
+
+// ── Section switching ──
+function showSection(id, el) {
+  document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display='none');
+  document.getElementById('section-' + id).style.display = 'block';
+  document.querySelectorAll('.admin-nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+// ── KPI live updates ──
+function updateKPIs() {
+  const vol24 = Object.values(FLEXBAR.prices).reduce((s,d) => s + d.vol*d.price, 0);
+  document.getElementById('kpi-vol').textContent = '$' + FLEXBAR.fmt.big(vol24);
+  document.getElementById('kpi-rev').textContent = '$' + FLEXBAR.fmt.big(vol24 * 0.001);
+}
+updateKPIs();
+FLEXBAR.onPriceUpdate(updateKPIs);
+
+// ── Bar chart helper ──
+function drawBarChart(canvasId, labels, values, color, yLabel) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 300, H = canvas.offsetHeight || 120;
+  const r = window.devicePixelRatio;
+  canvas.width = W * r; canvas.height = H * r;
+  ctx.scale(r, r);
+
+  const pad = {l:8, r:8, t:10, b:24};
+  const chartW = W - pad.l - pad.r;
+  const chartH = H - pad.t - pad.b;
+  const max = Math.max(...values) * 1.15;
+  const barW = chartW / values.length * 0.6;
+  const gap   = chartW / values.length;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = '#1e2a3a'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + chartH * (i/3);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  // Bars
+  values.forEach((v, i) => {
+    const x = pad.l + i * gap + gap * 0.2;
+    const barH = (v / max) * chartH;
+    const y = pad.t + chartH - barH;
+
+    // Gradient fill
+    const grad = ctx.createLinearGradient(0, y, 0, pad.t + chartH);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, color + '33');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, [3,3,0,0]);
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = '#3d4f6a';
+    ctx.font = `9px IBM Plex Mono`;
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x + barW/2, H - 8);
+  });
+}
+
+// ── Line chart helper ──
+function drawLineChart(canvasId, labels, values, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 300, H = canvas.offsetHeight || 120;
+  const r = window.devicePixelRatio;
+  canvas.width = W*r; canvas.height = H*r;
+  ctx.scale(r,r);
+  const pad = {l:8,r:8,t:10,b:24};
+  const chartW = W-pad.l-pad.r, chartH = H-pad.t-pad.b;
+  const mn = Math.min(...values)*0.97, mx = Math.max(...values)*1.03;
+  const toX = i => pad.l + (i/(values.length-1))*chartW;
+  const toY = v => pad.t + chartH - ((v-mn)/(mx-mn))*chartH;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#1e2a3a'; ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=pad.t+chartH*(i/3);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+
+  // Fill area
+  const grad = ctx.createLinearGradient(0,pad.t,0,pad.t+chartH);
+  grad.addColorStop(0, color+'44'); grad.addColorStop(1, color+'00');
+  ctx.beginPath();
+  values.forEach((v,i) => i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.lineTo(toX(values.length-1), pad.t+chartH); ctx.lineTo(pad.l, pad.t+chartH);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+
+  // Line
+  ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=2;
+  values.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+
+  // Dots
+  values.forEach((v,i)=>{
+    ctx.beginPath(); ctx.arc(toX(i),toY(v),3,0,2*Math.PI);
+    ctx.fillStyle=color; ctx.fill();
+  });
+
+  // Labels
+  labels.forEach((l,i)=>{
+    ctx.fillStyle='#3d4f6a'; ctx.font='9px IBM Plex Mono'; ctx.textAlign='center';
+    ctx.fillText(l, toX(i), H-8);
+  });
+}
+
+// ── Recent users ──
+function buildRecentUsers() {
+  document.getElementById('recentUsers').innerHTML = ad.recentUsers.map(u => `
+    <tr>
+      <td>${u.name}</td>
+      <td>${u.kyc === 2 ? '<span class="tag tag-green">مستوى 2</span>' : u.kyc === 1 ? '<span class="tag tag-gold">مستوى 1</span>' : '<span class="tag tag-gray">غير موثق</span>'}</td>
+      <td class="text-muted" style="font-size:11px;">${u.joined}</td>
+      <td><span class="user-status status-${u.status.toLowerCase()}">${u.status==='Active'?'نشط':u.status==='Pending'?'معلق':'موقوف'}</span></td>
+    </tr>`).join('');
+}
+buildRecentUsers();
+
+// Full user table
+document.getElementById('fullUserTable').innerHTML = [...ad.recentUsers, ...ad.recentUsers.map(u=>({...u,id:u.id+'x',name:u.name+' 2'}))].map((u,i) => `
+  <tr>
+    <td class="text-muted mono" style="font-size:11px;">${i+1}</td>
+    <td style="font-weight:600;">${u.name}</td>
+    <td class="text-muted" style="font-size:12px;">${u.email}</td>
+    <td>${u.kyc===2?'<span class="tag tag-green">مستوى 2</span>':u.kyc===1?'<span class="tag tag-gold">مستوى 1</span>':'<span class="tag tag-gray">—</span>'}</td>
+    <td class="text-muted" style="font-size:11px;">${u.joined}</td>
+    <td><span class="user-status status-${u.status.toLowerCase()}">${u.status==='Active'?'نشط':u.status==='Pending'?'معلق':'موقوف'}</span></td>
+    <td style="display:flex;gap:4px;">
+      <button class="btn btn-ghost btn-xs">عرض</button>
+      <button class="btn btn-red btn-xs">إيقاف</button>
+    </td>
+  </tr>`).join('');
+
+// Health
+function buildHealth(containerId) {
+  const h = ad.systemHealth;
+  const items = [
+    { name:'API الرئيسي', val: h.api,      color:'var(--green)' },
+    { name:'قاعدة البيانات', val: h.database, color:'var(--green)' },
+    { name:'WebSocket',     val: h.ws,        color:'var(--green)' },
+    { name:'الاستجابة',    val: 98.5,        color:'var(--gold)'  },
+  ];
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = items.map(item => `
+    <div class="health-item">
+      <div class="health-name">${item.name}</div>
+      <div class="health-bar-wrap"><div class="health-bar" style="width:${item.val}%;background:${item.color};"></div></div>
+      <div class="health-val" style="color:${item.color};">${item.val}%</div>
+    </div>`).join('');
+}
+buildHealth('healthList');
+buildHealth('settingsHealth');
+
+// Charts
+setTimeout(() => {
+  drawBarChart('volChart',  ad.days, ad.volumeChart,  '#00e5a0');
+  drawBarChart('revChart',  ad.days, ad.revenueChart, '#f5a623');
+  drawLineChart('usersChart', ad.days, ad.userGrowth, '#0090ff');
+}, 100);
+window.addEventListener('resize', () => {
+  drawBarChart('volChart',  ad.days, ad.volumeChart,  '#00e5a0');
+  drawBarChart('revChart',  ad.days, ad.revenueChart, '#f5a623');
+  drawLineChart('usersChart', ad.days, ad.userGrowth, '#0090ff');
+});
+</script>
+</body>
+</html>

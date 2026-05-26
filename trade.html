@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLEXBAR — التداول</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { overflow: hidden; }
+
+  .trade-layout {
+    display: grid;
+    grid-template-columns: 210px 1fr 290px;
+    height: calc(100vh - 92px);
+    overflow: hidden;
+  }
+
+  /* Pair Sidebar */
+  .pair-sidebar {
+    background: var(--bg1);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ps-search input {
+    width: 100%; background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px;
+    color: var(--t1); font-size: 12px;
+    font-family: var(--arabic); outline: none;
+  }
+
+  .ps-search { padding: 10px; border-bottom: 1px solid var(--border); }
+  .ps-search input:focus { border-color: var(--gold); }
+
+  .ps-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .ps-tab {
+    flex: 1; padding: 8px 4px; text-align: center;
+    font-size: 11px; font-weight: 700; color: var(--t2);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .ps-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  .pair-list { flex: 1; overflow-y: auto; }
+
+  .pair-row {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 8px 10px;
+    cursor: pointer; border-bottom: 1px solid rgba(30,42,58,0.4);
+    transition: background 0.15s;
+  }
+
+  .pair-row:hover { background: var(--bg3); }
+  .pair-row.active { background: var(--bg3); border-right: 2px solid var(--gold); }
+  .pr-sym { font-size: 12px; font-weight: 700; font-family: var(--mono); }
+  .pr-usdt { font-size: 10px; color: var(--t3); }
+  .pr-price { font-size: 11px; font-family: var(--mono); text-align: left; }
+  .pr-chg { font-size: 10px; font-family: var(--mono); text-align: left; }
+
+  /* Chart area */
+  .chart-col {
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .chart-info-bar {
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex; align-items: center; gap: 20px;
+    flex-shrink: 0;
+  }
+
+  .ci-pair { display: flex; align-items: center; gap: 10px; }
+  .ci-icon {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--bg3); display: flex; align-items: center;
+    justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .ci-name { font-size: 16px; font-weight: 800; font-family: var(--mono); }
+  .ci-full { font-size: 10px; color: var(--t2); }
+  .ci-price { font-size: 22px; font-weight: 900; font-family: var(--mono); color: var(--green); }
+  .ci-chg { font-size: 12px; font-family: var(--mono); }
+  .ci-stats { display: flex; gap: 20px; margin-right: auto; }
+  .cis-item { display: flex; flex-direction: column; gap: 2px; }
+  .cis-label { font-size: 9px; color: var(--t3); text-transform: uppercase; letter-spacing: 0.5px; }
+  .cis-val { font-size: 12px; font-family: var(--mono); font-weight: 600; }
+
+  .tf-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); padding: 6px 12px; background: var(--bg1); flex-shrink: 0; }
+  .tf-btn { padding: 4px 10px; font-size: 11px; font-family: var(--mono); font-weight: 600; border: none; background: transparent; color: var(--t2); cursor: pointer; border-radius: 4px; transition: all 0.2s; }
+  .tf-btn:hover { color: var(--t1); background: var(--bg3); }
+  .tf-btn.active { color: var(--gold); background: rgba(245,166,35,0.1); }
+
+  .chart-wrap { flex: 1; position: relative; overflow: hidden; }
+  #mainChart { width: 100%; height: 100%; display: block; }
+
+  .chart-legend {
+    position: absolute; top: 12px; right: 12px;
+    display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none;
+  }
+
+  .cl-item { background: rgba(7,10,14,0.8); border: 1px solid var(--border); border-radius: 4px; padding: 3px 10px; font-size: 11px; font-family: var(--mono); color: var(--t2); }
+
+  /* Order book + form */
+  .right-col {
+    background: var(--bg1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ob-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .ob-tab { flex: 1; padding: 9px; text-align: center; font-size: 12px; font-weight: 700; color: var(--t2); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .ob-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  .ob-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 6px 0; }
+  .ob-hdr { display: flex; justify-content: space-between; padding: 3px 12px; font-size: 9px; color: var(--t3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 3px; }
+  .ob-asks { flex: 1; overflow: hidden; display: flex; flex-direction: column-reverse; }
+  .ob-bids { flex: 1; overflow: hidden; }
+  .ob-spread-line { text-align: center; padding: 5px; font-size: 14px; font-family: var(--mono); font-weight: 800; color: var(--green); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: rgba(0,229,160,0.05); flex-shrink: 0; }
+
+  .ob-row {
+    display: flex; justify-content: space-between;
+    padding: 2.5px 12px; font-size: 11px; font-family: var(--mono);
+    position: relative; cursor: pointer; transition: opacity 0.2s;
+  }
+  .ob-row:hover { opacity: 0.75; }
+  .ob-bar { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 2px; }
+  .ask-bar { background: rgba(255,69,96,0.1); }
+  .bid-bar { background: rgba(0,229,160,0.1); }
+  .ask-price { color: var(--red); }
+  .bid-price { color: var(--green); }
+
+  /* Trade form */
+  .trade-form-wrap {
+    border-top: 1px solid var(--border);
+    padding: 14px;
+    flex-shrink: 0;
+  }
+
+  .buy-sell-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .bs-tab {
+    flex: 1; padding: 8px; text-align: center;
+    font-size: 13px; font-weight: 800; border: none;
+    border-radius: 6px; cursor: pointer; font-family: var(--arabic);
+    transition: all 0.2s;
+  }
+  .bs-tab.buy { background: rgba(0,229,160,0.15); color: var(--green); }
+  .bs-tab.sell { background: rgba(255,69,96,0.15); color: var(--red); }
+  .bs-tab.inactive { background: var(--bg3); color: var(--t2); }
+
+  .order-type-row { display: flex; gap: 4px; margin-bottom: 12px; }
+  .ot-btn { padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--t2); cursor: pointer; font-family: var(--arabic); transition: all 0.2s; }
+  .ot-btn.active { background: var(--bg3); color: var(--t1); border-color: var(--border2); }
+
+  .tf-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--t2); margin-bottom: 5px; }
+  .tf-group { margin-bottom: 10px; }
+  .pct-row { display: flex; gap: 4px; margin-bottom: 10px; }
+  .pct-btn { flex: 1; padding: 5px; text-align: center; font-size: 10px; font-weight: 700; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; background: transparent; color: var(--t2); font-family: var(--mono); transition: all 0.2s; }
+  .pct-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .pct-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,166,35,0.08); }
+  .sub-btn { width: 100%; padding: 11px; font-size: 14px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; font-family: var(--arabic); transition: all 0.2s; }
+  .sub-btn.buy { background: linear-gradient(135deg, var(--green), #00a870); color: #000; }
+  .sub-btn.sell { background: linear-gradient(135deg, var(--red), #cc2a44); color: #fff; }
+  .sub-btn:hover { transform: translateY(-1px); }
+
+  .order-confirm {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 999; align-items: center; justify-content: center;
+  }
+  .order-confirm.show { display: flex; }
+  .confirm-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; width: 340px; text-align: center; animation: fadeInUp 0.3s ease; }
+</style>
+</head>
+<body>
+
+<header class="fb-header">
+  <a href="index.html" class="fb-logo">
+    <div class="fb-logo-mark">⚡</div>
+    FLEXBAR
+  </a>
+  <nav class="fb-nav">
+    <a class="nav-link" href="index.html" data-page="home">الرئيسية</a>
+    <a class="nav-link" href="markets.html" data-page="markets">الأسواق</a>
+    <a class="nav-link active" href="trade.html" data-page="trade">التداول</a>
+    <a class="nav-link" href="wallet.html" data-page="wallet">المحفظة</a>
+    <a class="nav-link" href="admin.html" data-page="admin">لوحة التحكم</a>
+  </nav>
+  <div class="fb-header-right">
+    <span style="font-size:12px; color:var(--t2);">Ahmed Karim</span>
+    <button class="btn btn-ghost btn-sm" onclick="location.href='wallet.html'">المحفظة</button>
+  </div>
+</header>
+
+<!-- TICKER -->
+<div class="fb-ticker">
+  <div class="ticker-scroll" id="ticker"></div>
+</div>
+
+<div class="trade-layout">
+
+  <!-- PAIR LIST -->
+  <div class="pair-sidebar">
+    <div class="ps-search">
+      <input placeholder="🔍 بحث..." id="pairSearch" oninput="filterPairs(this.value)">
+    </div>
+    <div class="ps-tabs">
+      <div class="ps-tab active">USDT</div>
+      <div class="ps-tab">BTC</div>
+      <div class="ps-tab">⭐</div>
+    </div>
+    <div class="pair-list" id="pairList"></div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-col">
+    <div class="chart-info-bar">
+      <div class="ci-pair">
+        <div class="ci-icon" id="ci-icon">₿</div>
+        <div>
+          <div class="ci-name" id="ci-name">BTC/USDT</div>
+          <div class="ci-full" id="ci-full">Bitcoin</div>
+        </div>
+      </div>
+      <div>
+        <div class="ci-price" id="ci-price">67,432.18</div>
+        <div class="ci-chg up" id="ci-chg">+2.34%</div>
+      </div>
+      <div class="ci-stats">
+        <div class="cis-item"><div class="cis-label">أعلى 24س</div><div class="cis-val" id="ci-high">68,120</div></div>
+        <div class="cis-item"><div class="cis-label">أدنى 24س</div><div class="cis-val" id="ci-low">65,840</div></div>
+        <div class="cis-item"><div class="cis-label">حجم 24س</div><div class="cis-val text-muted" id="ci-vol">42,318</div></div>
+        <div class="cis-item"><div class="cis-label">القيمة السوقية</div><div class="cis-val text-muted" id="ci-mcap">$1.32T</div></div>
+      </div>
+    </div>
+
+    <div class="tf-bar">
+      <button class="tf-btn">1د</button>
+      <button class="tf-btn">5د</button>
+      <button class="tf-btn">15د</button>
+      <button class="tf-btn active">1س</button>
+      <button class="tf-btn">4س</button>
+      <button class="tf-btn">1ي</button>
+      <button class="tf-btn">1أ</button>
+      <div style="margin-right: auto; display:flex; gap:4px;">
+        <button class="tf-btn">شموع</button>
+        <button class="tf-btn">خط</button>
+        <button class="tf-btn">MA</button>
+        <button class="tf-btn">RSI</button>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="mainChart"></canvas>
+      <div class="chart-legend">
+        <div class="cl-item">MA(7): <span style="color:var(--gold)" id="ma7-val">—</span></div>
+        <div class="cl-item">MA(25): <span style="color:var(--blue)" id="ma25-val">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: ORDER BOOK + FORM -->
+  <div class="right-col">
+    <div class="ob-tabs">
+      <div class="ob-tab active">سجل الأوامر</div>
+      <div class="ob-tab">آخر الصفقات</div>
+    </div>
+
+    <div class="ob-wrap">
+      <div class="ob-hdr">
+        <span>السعر (USDT)</span>
+        <span>الكمية (BTC)</span>
+        <span>المجموع</span>
+      </div>
+      <div class="ob-asks" id="obAsks"></div>
+      <div class="ob-spread-line" id="obSpread">67,432.18</div>
+      <div class="ob-bids" id="obBids"></div>
+    </div>
+
+    <div class="trade-form-wrap">
+      <div class="buy-sell-tabs">
+        <button class="bs-tab buy" id="buyTab" onclick="setBS('buy')">شراء</button>
+        <button class="bs-tab inactive" id="sellTab" onclick="setBS('sell')">بيع</button>
+      </div>
+      <div class="order-type-row">
+        <button class="ot-btn active" onclick="setOT(this)">محدود</button>
+        <button class="ot-btn" onclick="setOT(this)">سوق</button>
+        <button class="ot-btn" onclick="setOT(this)">وقف</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:10px;">
+        <span>الرصيد:</span>
+        <span class="text-mono" style="color:var(--t1);">12,450.00 USDT</span>
+      </div>
+
+      <div class="tf-group">
+        <div class="tf-label"><span>السعر</span></div>
+        <div class="fb-input-wrap">
+          <div class="fb-input-unit">USDT</div>
+          <input class="fb-input" id="tradePrice" value="67,432.18">
+        </div>
+      </div>
+
+      <div class="tf-group">
+        <div class="tf-label"><span>الكمية</span></div>
+        <div class="fb-input-wrap">
+          <div class="fb-input-unit">BTC</div>
+          <input class="fb-input" id="tradeQty" placeholder="0.00000" oninput="calcTotal()">
+        </div>
+      </div>
+
+      <div class="pct-row">
+        <button class="pct-btn" onclick="setPct(this, 25)">25%</button>
+        <button class="pct-btn" onclick="setPct(this, 50)">50%</button>
+        <button class="pct-btn" onclick="setPct(this, 75)">75%</button>
+        <button class="pct-btn" onclick="setPct(this, 100)">100%</button>
+      </div>
+
+      <div class="tf-group">
+        <div class="tf-label"><span>المجموع</span><span id="feeLabel" class="text-dim">رسوم: —</span></div>
+        <div class="fb-input-wrap">
+          <div class="fb-input-unit">USDT</div>
+          <input class="fb-input" id="tradeTotal" placeholder="0.00" readonly>
+        </div>
+      </div>
+
+      <button class="sub-btn buy" id="submitBtn" onclick="placeOrder()">شراء BTC</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ORDER CONFIRM MODAL -->
+<div class="order-confirm" id="orderConfirm">
+  <div class="confirm-card">
+    <div style="font-size:40px; margin-bottom:12px;" id="confirmIcon">✅</div>
+    <div style="font-size:18px; font-weight:800; margin-bottom:8px;" id="confirmTitle">تم تقديم الأمر</div>
+    <div style="font-size:13px; color:var(--t2); line-height:1.7;" id="confirmBody"></div>
+    <button class="btn btn-gold" style="margin-top:20px; width:100%;" onclick="closeConfirm()">حسناً</button>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+let currentSym = 'BTC';
+let isBuy = true;
+let candles = [];
+
+// ── Build pair list ──
+const names = {BTC:'Bitcoin',ETH:'Ethereum',BNB:'BNB',SOL:'Solana',XRP:'Ripple',ADA:'Cardano',DOGE:'Dogecoin',DOT:'Polkadot',MATIC:'Polygon',LINK:'Chainlink',AVAX:'Avalanche',UNI:'Uniswap',LTC:'Litecoin',ATOM:'Cosmos',FIL:'Filecoin',NEAR:'NEAR'};
+
+function buildPairList(filter='') {
+  const el = document.getElementById('pairList');
+  el.innerHTML = Object.entries(FLEXBAR.prices)
+    .filter(([s]) => s.includes(filter.toUpperCase()))
+    .map(([sym, d]) => {
+      const isUp = d.change24h >= 0;
+      return `
+      <div class="pair-row ${sym === currentSym ? 'active' : ''}" onclick="selectPair('${sym}')">
+        <div>
+          <div class="pr-sym">${sym}<span class="pr-usdt">/USDT</span></div>
+        </div>
+        <div>
+          <div class="pr-price">${FLEXBAR.fmt.price(d.price)}</div>
+          <div class="pr-chg ${isUp ? 'up' : 'down'}">${FLEXBAR.fmt.pct(d.change24h)}</div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+function filterPairs(v) { buildPairList(v); }
+
+function selectPair(sym) {
+  currentSym = sym;
+  buildPairList();
+  updateHeader();
+  generateCandles();
+  drawChart();
+}
+
+function updateHeader() {
+  const d = FLEXBAR.prices[currentSym];
+  document.getElementById('ci-icon').textContent = FLEXBAR.icons[currentSym] || '◉';
+  document.getElementById('ci-name').textContent = currentSym + '/USDT';
+  document.getElementById('ci-full').textContent = names[currentSym] || currentSym;
+  document.getElementById('ci-price').textContent = FLEXBAR.fmt.price(d.price);
+  const chgEl = document.getElementById('ci-chg');
+  chgEl.textContent = FLEXBAR.fmt.pct(d.change24h);
+  chgEl.className = 'ci-chg ' + (d.change24h >= 0 ? 'up' : 'down');
+  document.getElementById('ci-high').textContent = FLEXBAR.fmt.price(d.high);
+  document.getElementById('ci-low').textContent = FLEXBAR.fmt.price(d.low);
+  document.getElementById('ci-vol').textContent = FLEXBAR.fmt.big(d.vol);
+  document.getElementById('ci-mcap').textContent = '$' + FLEXBAR.fmt.big(d.mktCap);
+  document.getElementById('tradePrice').value = FLEXBAR.fmt.price(d.price);
+}
+
+// ── Generate candles ──
+function generateCandles() {
+  candles = [];
+  let p = FLEXBAR.prices[currentSym].price * 0.94;
+  for (let i = 0; i < 80; i++) {
+    const o = p;
+    const c = o + (Math.random() - 0.48) * p * 0.025;
+    const h = Math.max(o, c) + Math.random() * p * 0.01;
+    const l = Math.min(o, c) - Math.random() * p * 0.01;
+    const v = Math.random() * 100 + 20;
+    candles.push({ o, c, h, l, v });
+    p = c;
+  }
+}
+
+generateCandles();
+
+// ── Draw chart ──
+const canvas = document.getElementById('mainChart');
+const ctx = canvas.getContext('2d');
+
+function resizeChart() {
+  const r = window.devicePixelRatio;
+  canvas.width = canvas.offsetWidth * r;
+  canvas.height = canvas.offsetHeight * r;
+  ctx.scale(r, r);
+}
+
+resizeChart();
+window.addEventListener('resize', () => { resizeChart(); drawChart(); });
+
+function drawChart() {
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  const chartH = H * 0.72, volH = H * 0.2;
+  const pad = { l: 8, r: 62, t: 16, b: 8 };
+  const chartW = W - pad.l - pad.r;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#070a0e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  const allP = candles.flatMap(c => [c.h, c.l]);
+  const minP = Math.min(...allP), maxP = Math.max(...allP);
+  const pR = maxP - minP || 1;
+
+  ctx.strokeStyle = '#1e2a3a';
+  ctx.lineWidth = 1;
+  ctx.font = '10px IBM Plex Mono';
+  ctx.fillStyle = '#3d4f6a';
+  ctx.textAlign = 'left';
+
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + (chartH - pad.t - pad.b) * (i / 5);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    const price = maxP - pR * i / 5;
+    ctx.fillText(price >= 1000 ? price.toFixed(0) : price.toFixed(4), W - pad.r + 4, y + 4);
+  }
+
+  const toY = p => pad.t + (chartH - pad.t - pad.b) * (1 - (p - minP) / pR);
+  const cW = Math.max(3, (chartW / candles.length) * 0.65);
+  const sp = chartW / candles.length;
+  const maxV = Math.max(...candles.map(c => c.v));
+  const volBase = chartH + 8, volArea = volH - 10;
+
+  candles.forEach((c, i) => {
+    const x = pad.l + i * sp + sp / 2;
+    const isUp = c.c >= c.o;
+    const color = isUp ? '#00e5a0' : '#ff4560';
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
+    const bT = toY(Math.max(c.o, c.c)), bB = toY(Math.min(c.o, c.c));
+    ctx.fillStyle = color;
+    ctx.fillRect(x - cW/2, bT, cW, Math.max(1, bB - bT));
+    const vh = (c.v / maxV) * volArea;
+    ctx.fillStyle = isUp ? 'rgba(0,229,160,0.3)' : 'rgba(255,69,96,0.3)';
+    ctx.fillRect(x - cW/2, volBase + volArea - vh, cW, vh);
+  });
+
+  // Volume divider
+  ctx.strokeStyle = '#1e2a3a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, chartH + 4); ctx.lineTo(W - pad.r, chartH + 4); ctx.stroke();
+
+  // MA7
+  const drawMA = (period, color) => {
+    const pts = [];
+    for (let i = period - 1; i < candles.length; i++) {
+      const avg = candles.slice(i - period + 1, i + 1).reduce((s, c) => s + c.c, 0) / period;
+      pts.push({ i, avg });
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const x = pad.l + p.i * sp + sp / 2;
+      idx === 0 ? ctx.moveTo(x, toY(p.avg)) : ctx.lineTo(x, toY(p.avg));
+    });
+    ctx.stroke();
+    if (pts.length) {
+      if (color === '#f5a623') document.getElementById('ma7-val').textContent = pts[pts.length-1].avg.toFixed(2);
+      else document.getElementById('ma25-val').textContent = pts[pts.length-1].avg.toFixed(2);
+    }
+  };
+
+  drawMA(7, '#f5a623');
+  drawMA(25, '#0090ff');
+}
+
+drawChart();
+
+// ── Order book ──
+function renderOB() {
+  const base = FLEXBAR.prices[currentSym].price;
+  const mkSide = (side) => Array.from({length:10}, (_, i) => {
+    const offset = (i+1) * (Math.random() * base * 0.003 + base * 0.001);
+    const price = side === 'ask' ? base + offset : base - offset;
+    const qty = (Math.random() * 2 + 0.01).toFixed(4);
+    const depth = Math.random() * 80 + 10;
+    return { price, qty, total: (price * qty).toFixed(2), depth };
+  });
+
+  const asks = mkSide('ask').sort((a, b) => b.price - a.price);
+  const bids = mkSide('bid').sort((a, b) => b.price - a.price);
+
+  document.getElementById('obAsks').innerHTML = asks.map(r => `
+    <div class="ob-row">
+      <div class="ob-bar ask-bar" style="width:${r.depth}%"></div>
+      <span class="ask-price">${Number(r.price).toFixed(2)}</span>
+      <span style="color:var(--t2)">${r.qty}</span>
+      <span style="color:var(--t3)">${Number(r.total).toLocaleString()}</span>
+    </div>`).join('');
+
+  document.getElementById('obBids').innerHTML = bids.map(r => `
+    <div class="ob-row">
+      <div class="ob-bar bid-bar" style="width:${r.depth}%"></div>
+      <span class="bid-price">${Number(r.price).toFixed(2)}</span>
+      <span style="color:var(--t2)">${r.qty}</span>
+      <span style="color:var(--t3)">${Number(r.total).toLocaleString()}</span>
+    </div>`).join('');
+
+  document.getElementById('obSpread').textContent = FLEXBAR.fmt.price(base);
+}
+
+renderOB();
+setInterval(renderOB, 1800);
+
+// ── Ticker ──
+function buildTicker() {
+  const t = document.getElementById('ticker');
+  const items = Object.entries(FLEXBAR.prices).slice(0, 10);
+  const html = [...items, ...items].map(([sym, d]) => `
+    <div class="ticker-item" onclick="selectPair('${sym}')">
+      <span class="t-sym">${sym}/USDT</span>
+      <span class="t-price">${FLEXBAR.fmt.price(d.price)}</span>
+      <span class="t-chg ${d.change24h >= 0 ? 'up' : 'down'}">${FLEXBAR.fmt.pct(d.change24h)}</span>
+    </div>`).join('');
+  t.innerHTML = html;
+}
+buildTicker();
+
+// ── Trade form ──
+function setBS(side) {
+  isBuy = side === 'buy';
+  document.getElementById('buyTab').className = 'bs-tab ' + (isBuy ? 'buy' : 'inactive');
+  document.getElementById('sellTab').className = 'bs-tab ' + (!isBuy ? 'sell' : 'inactive');
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = isBuy ? `شراء ${currentSym}` : `بيع ${currentSym}`;
+  btn.className = 'sub-btn ' + (isBuy ? 'buy' : 'sell');
+}
+
+function setOT(el) {
+  document.querySelectorAll('.ot-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setPct(el, pct) {
+  document.querySelectorAll('.pct-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const balance = 12450;
+  const price = FLEXBAR.prices[currentSym].price;
+  const qty = (balance * pct / 100) / price;
+  document.getElementById('tradeQty').value = qty.toFixed(6);
+  calcTotal();
+}
+
+function calcTotal() {
+  const price = FLEXBAR.prices[currentSym].price;
+  const qty = parseFloat(document.getElementById('tradeQty').value) || 0;
+  const total = price * qty;
+  const fee = total * FLEXBAR.brand.fee;
+  document.getElementById('tradeTotal').value = total.toFixed(2);
+  document.getElementById('feeLabel').textContent = `رسوم: ${fee.toFixed(4)} USDT`;
+}
+
+function placeOrder() {
+  const qty = document.getElementById('tradeQty').value;
+  if (!qty || parseFloat(qty) <= 0) return;
+  const total = document.getElementById('tradeTotal').value;
+  document.getElementById('confirmIcon').textContent = isBuy ? '✅' : '🔴';
+  document.getElementById('confirmTitle').textContent = isBuy ? 'تم تقديم أمر الشراء' : 'تم تقديم أمر البيع';
+  document.getElementById('confirmBody').innerHTML = `
+    <b>${currentSym}/USDT</b><br>
+    الكمية: ${qty} ${currentSym}<br>
+    السعر: ${FLEXBAR.fmt.price(FLEXBAR.prices[currentSym].price)} USDT<br>
+    المجموع: ${total} USDT
+  `;
+  document.getElementById('orderConfirm').classList.add('show');
+}
+
+function closeConfirm() {
+  document.getElementById('orderConfirm').classList.remove('show');
+}
+
+// ── Live updates ──
+FLEXBAR.onPriceUpdate(() => {
+  updateHeader();
+  if (candles.length) {
+    const p = FLEXBAR.prices[currentSym].price;
+    const last = candles[candles.length - 1];
+    last.c = p;
+    last.h = Math.max(last.h, p);
+    last.l = Math.min(last.l, p);
+  }
+  drawChart();
+  buildPairList();
+});
+
+// TF buttons
+document.querySelectorAll('.tf-btn').forEach(b => {
+  b.addEventListener('click', function() {
+    const row = this.closest('.tf-bar');
+    if (!row) return;
+    row.querySelectorAll('.tf-btn').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+    generateCandles();
+    drawChart();
+  });
+});
+
+// Tab interactions
+document.querySelectorAll('.ob-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.ob-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+
+// Init
+buildPairList();
+updateHeader();
+</script>
+</body>
+</html>

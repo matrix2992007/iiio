@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLEXBAR — منصة تداول العملات الرقمية</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* ── Hero ── */
+  .hero {
+    position: relative;
+    min-height: calc(100vh - 92px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 70% 40%, rgba(245,166,35,0.06) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 50% at 20% 80%, rgba(0,144,255,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(30,42,58,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,42,58,0.4) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 620px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,166,35,0.1);
+    border: 1px solid rgba(245,166,35,0.25);
+    border-radius: 30px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  .hero-title {
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+  }
+
+  .hero-title span { color: var(--gold); }
+
+  .hero-desc {
+    font-size: 16px;
+    color: var(--t2);
+    line-height: 1.8;
+    margin-bottom: 36px;
+    max-width: 480px;
+  }
+
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .hstat-val { font-size: 22px; font-weight: 900; font-family: var(--mono); color: var(--t1); }
+  .hstat-lbl { font-size: 11px; color: var(--t2); margin-top: 2px; }
+
+  /* ── Live panel ── */
+  .hero-panel {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .live-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    width: 340px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+
+  .live-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .mini-chart { height: 80px; position: relative; margin-bottom: 14px; }
+
+  .mini-chart canvas { width: 100% !important; height: 100% !important; }
+
+  .lc-pair { font-size: 14px; font-weight: 800; font-family: var(--mono); }
+  .lc-price { font-size: 28px; font-weight: 900; font-family: var(--mono); color: var(--green); }
+  .lc-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; }
+
+  /* ── Features ── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-top: 80px;
+  }
+
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .feature-card:hover { border-color: var(--gold); transform: translateY(-4px); }
+
+  .feature-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .feature-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+  .feature-desc { font-size: 13px; color: var(--t2); line-height: 1.7; }
+
+  /* ── Market preview ── */
+  .market-preview {
+    margin-top: 80px;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .market-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(30,42,58,0.6);
+    cursor: pointer;
+    transition: background 0.15s;
+    border-radius: 8px;
+  }
+
+  .market-row:hover { background: var(--bg3); }
+
+  .m-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .m-name { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+  .m-fullname { font-size: 11px; color: var(--t2); }
+  .m-price { font-family: var(--mono); font-size: 14px; font-weight: 700; margin-right: auto; }
+  .m-chg { font-family: var(--mono); font-size: 12px; min-width: 70px; text-align: left; }
+  .m-vol { font-size: 11px; color: var(--t2); min-width: 60px; text-align: left; font-family: var(--mono); }
+
+  .sparkline { width: 80px; height: 30px; }
+
+  /* ── Footer ── */
+  .footer {
+    background: var(--bg1);
+    border-top: 1px solid var(--border);
+    padding: 40px 20px 20px;
+    margin-top: 80px;
+  }
+
+  .footer-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 32px;
+  }
+
+  .footer-col-title { font-size: 13px; font-weight: 700; color: var(--t1); margin-bottom: 14px; }
+  .footer-link { display: block; font-size: 12px; color: var(--t2); margin-bottom: 8px; cursor: pointer; transition: color 0.2s; }
+  .footer-link:hover { color: var(--gold); }
+  .footer-bottom { text-align: center; font-size: 11px; color: var(--t3); padding-top: 20px; border-top: 1px solid var(--border); max-width: 1400px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="fb-header">
+  <a href="index.html" class="fb-logo">
+    <div class="fb-logo-mark">⚡</div>
+    FLEXBAR
+  </a>
+  <nav class="fb-nav">
+    <a class="nav-link active" href="index.html" data-page="home">الرئيسية</a>
+    <a class="nav-link" href="markets.html" data-page="markets">الأسواق</a>
+    <a class="nav-link" href="trade.html" data-page="trade">التداول</a>
+    <a class="nav-link" href="wallet.html" data-page="wallet">المحفظة</a>
+    <a class="nav-link" href="admin.html" data-page="admin">لوحة التحكم</a>
+  </nav>
+  <div class="fb-header-right">
+    <button class="btn btn-ghost" onclick="location.href='trade.html'">تسجيل الدخول</button>
+    <button class="btn btn-gold" onclick="location.href='trade.html'">ابدأ التداول</button>
+  </div>
+</header>
+
+<!-- TICKER BAR -->
+<div class="fb-ticker">
+  <div class="ticker-scroll" id="ticker"></div>
+</div>
+
+<!-- HERO -->
+<section style="padding: 0 20px;">
+<div class="page" style="padding-top:0; max-width:1400px; margin:0 auto;">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+
+    <div class="hero-content fade-in">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        84,231 متداول نشط الآن
+      </div>
+
+      <h1 class="hero-title">
+        تداول العملات<br>
+        الرقمية بكل <span>ثقة</span><br>
+        وأمان
+      </h1>
+
+      <p class="hero-desc">
+        منصة FLEXBAR توفر لك تجربة تداول احترافية مع أدوات متقدمة،
+        رسوم منخفضة، وأمان من الدرجة الأولى. ادخل عالم التداول الرقمي الآن.
+      </p>
+
+      <div class="hero-btns">
+        <button class="btn btn-gold" style="padding:12px 32px;font-size:14px;" onclick="location.href='trade.html'">
+          ابدأ التداول الآن ←
+        </button>
+        <button class="btn btn-ghost" style="padding:12px 28px;font-size:14px;" onclick="location.href='markets.html'">
+          استعرض الأسواق
+        </button>
+      </div>
+
+      <div class="hero-stats">
+        <div>
+          <div class="hstat-val">$2.4B+</div>
+          <div class="hstat-lbl">حجم تداول يومي</div>
+        </div>
+        <div>
+          <div class="hstat-val">84K+</div>
+          <div class="hstat-lbl">مستخدم موثوق</div>
+        </div>
+        <div>
+          <div class="hstat-val">160+</div>
+          <div class="hstat-lbl">عملة رقمية</div>
+        </div>
+        <div>
+          <div class="hstat-val">0.1%</div>
+          <div class="hstat-lbl">رسوم فقط</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-panel fade-in" style="animation-delay:0.2s">
+      <div class="live-card">
+        <div class="live-card-header">
+          <div>
+            <div class="lc-pair">BTC / USDT</div>
+            <div style="font-size:11px;color:var(--t2)">Bitcoin</div>
+          </div>
+          <span class="tag tag-green">▲ مباشر</span>
+        </div>
+
+        <div class="lc-price" id="hero-price">67,432.18</div>
+        <div style="font-size:12px;color:var(--green);margin-bottom:10px;" id="hero-chg">+2.34% اليوم</div>
+
+        <div class="mini-chart">
+          <canvas id="miniChart"></canvas>
+        </div>
+
+        <div class="lc-row">
+          <span class="text-muted">أعلى 24س</span>
+          <span class="text-mono text-green">68,120.00</span>
+        </div>
+        <div class="lc-row">
+          <span class="text-muted">أدنى 24س</span>
+          <span class="text-mono text-red">65,840.00</span>
+        </div>
+        <div class="lc-row" style="margin-top:14px;">
+          <button class="btn btn-green" style="flex:1;margin-left:6px;" onclick="location.href='trade.html'">شراء</button>
+          <button class="btn btn-red" style="flex:1;" onclick="location.href='trade.html'">بيع</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</section>
+
+<!-- FEATURES -->
+<section style="padding: 0 20px; background: var(--bg1); margin-top: 0; border-top: 1px solid var(--border);">
+<div class="page">
+  <div style="text-align:center; margin-bottom: 12px;">
+    <div class="section-title" style="font-size:28px; font-weight:900;">لماذا FLEXBAR؟</div>
+    <div class="section-sub" style="font-size:14px;">نقدم أفضل تجربة تداول في المنطقة</div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card fade-in">
+      <div class="feature-icon" style="background:rgba(245,166,35,0.12);">🔒</div>
+      <div class="feature-title">أمان من الدرجة الأولى</div>
+      <div class="feature-desc">حماية متعددة الطبقات مع تشفير AES-256 وتوثيق ثنائي العامل لحماية أصولك.</div>
+    </div>
+    <div class="feature-card fade-in" style="animation-delay:0.1s">
+      <div class="feature-icon" style="background:rgba(0,229,160,0.12);">⚡</div>
+      <div class="feature-title">تنفيذ فوري</div>
+      <div class="feature-desc">محرك تداول بزمن استجابة أقل من 10ms يضمن تنفيذ أوامرك في اللحظة المناسبة.</div>
+    </div>
+    <div class="feature-card fade-in" style="animation-delay:0.2s">
+      <div class="feature-icon" style="background:rgba(0,144,255,0.12);">📊</div>
+      <div class="feature-title">أدوات تحليل متقدمة</div>
+      <div class="feature-desc">رسوم بيانية احترافية مع أكثر من 100 مؤشر فني ومنظومة كاملة لتحليل السوق.</div>
+    </div>
+    <div class="feature-card fade-in" style="animation-delay:0.3s">
+      <div class="feature-icon" style="background:rgba(139,92,246,0.12);">💸</div>
+      <div class="feature-title">رسوم منخفضة</div>
+      <div class="feature-desc">رسوم تداول تبدأ من 0.1% فقط مع مكافآت للمتداولين النشطين وبرنامج ولاء متميز.</div>
+    </div>
+    <div class="feature-card fade-in" style="animation-delay:0.4s">
+      <div class="feature-icon" style="background:rgba(255,69,96,0.12);">🌐</div>
+      <div class="feature-title">دعم 160+ عملة</div>
+      <div class="feature-desc">تداول أكبر محفظة من العملات الرقمية مع إضافة عملات جديدة باستمرار.</div>
+    </div>
+    <div class="feature-card fade-in" style="animation-delay:0.5s">
+      <div class="feature-icon" style="background:rgba(245,166,35,0.12);">🎧</div>
+      <div class="feature-title">دعم 24/7</div>
+      <div class="feature-desc">فريق دعم متخصص يعمل على مدار الساعة بالعربية والإنجليزية لمساعدتك في أي وقت.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- MARKET PREVIEW -->
+<section style="padding: 0 20px;">
+<div class="page">
+  <div class="market-preview">
+    <div class="section-header">
+      <div>
+        <div class="section-title" style="font-size:22px;">أسعار العملات المباشرة</div>
+      </div>
+      <a href="markets.html" class="btn btn-ghost btn-sm">عرض الكل ←</a>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div style="display:flex; border-bottom:1px solid var(--border); padding: 10px 16px;">
+        <div style="font-size:11px;font-weight:700;color:var(--t3); flex:1.5;">العملة</div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3); flex:1; text-align:left;">السعر</div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3); min-width:80px; text-align:left;">التغيير</div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3); min-width:100px; text-align:left;">الرسم</div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3); min-width:80px; text-align:left;">حجم 24س</div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3); min-width:60px;"></div>
+      </div>
+      <div id="marketList"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <div class="fb-logo" style="margin-bottom:12px; font-size:18px;">
+        <div class="fb-logo-mark" style="width:28px;height:28px;font-size:14px;">⚡</div>
+        FLEXBAR
+      </div>
+      <div style="font-size:12px;color:var(--t2);line-height:1.8;max-width:260px;">
+        منصة تداول العملات الرقمية الأكثر موثوقية. نلتزم بالأمان والشفافية وتقديم أفضل تجربة تداول.
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">المنصة</div>
+      <a class="footer-link" href="trade.html">التداول الفوري</a>
+      <a class="footer-link" href="markets.html">الأسواق</a>
+      <a class="footer-link" href="wallet.html">المحفظة</a>
+      <a class="footer-link">العقود الآجلة</a>
+    </div>
+    <div>
+      <div class="footer-col-title">الشركة</div>
+      <a class="footer-link">من نحن</a>
+      <a class="footer-link">المدونة</a>
+      <a class="footer-link">الوظائف</a>
+      <a class="footer-link">اتصل بنا</a>
+    </div>
+    <div>
+      <div class="footer-col-title">الدعم</div>
+      <a class="footer-link">مركز المساعدة</a>
+      <a class="footer-link">سياسة الخصوصية</a>
+      <a class="footer-link">الشروط والأحكام</a>
+      <a class="footer-link">رسوم التداول</a>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 FLEXBAR. جميع الحقوق محفوظة.</div>
+</footer>
+
+<script src="shared.js"></script>
+<script>
+// ── Ticker ──
+function buildTicker() {
+  const t = document.getElementById('ticker');
+  const items = Object.entries(FLEXBAR.prices).slice(0, 12);
+  const html = [...items, ...items].map(([sym, d]) => `
+    <div class="ticker-item" onclick="location.href='trade.html'">
+      <span class="t-sym">${sym}/USDT</span>
+      <span class="t-price">${FLEXBAR.fmt.price(d.price)}</span>
+      <span class="t-chg ${d.change24h >= 0 ? 'up' : 'down'}">${FLEXBAR.fmt.pct(d.change24h)}</span>
+    </div>
+  `).join('');
+  t.innerHTML = html;
+}
+buildTicker();
+
+// ── Market list ──
+const TOP = ['BTC','ETH','BNB','SOL','XRP','AVAX'];
+
+function buildMarketList() {
+  const el = document.getElementById('marketList');
+  el.innerHTML = TOP.map(sym => {
+    const d = FLEXBAR.prices[sym];
+    const isUp = d.change24h >= 0;
+    return `
+      <div class="market-row" onclick="location.href='trade.html'">
+        <div class="m-icon">${FLEXBAR.icons[sym] || '◉'}</div>
+        <div style="flex:1.2;">
+          <div class="m-name">${sym}/USDT</div>
+          <div class="m-fullname">${{BTC:'Bitcoin',ETH:'Ethereum',BNB:'BNB',SOL:'Solana',XRP:'Ripple',AVAX:'Avalanche'}[sym]}</div>
+        </div>
+        <div class="m-price" style="flex:1;">${FLEXBAR.fmt.price(d.price)}</div>
+        <div class="m-chg ${isUp ? 'up' : 'down'}" style="min-width:80px;">${FLEXBAR.fmt.pct(d.change24h)}</div>
+        <canvas class="sparkline" id="sp-${sym}"></canvas>
+        <div class="m-vol" style="min-width:80px;">${FLEXBAR.fmt.big(d.vol * d.price)}</div>
+        <div style="min-width:60px; text-align:left;">
+          <button class="btn btn-gold btn-xs" onclick="event.stopPropagation(); location.href='trade.html'">تداول</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Draw sparklines
+  TOP.forEach(sym => {
+    const canvas = document.getElementById('sp-' + sym);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = 80; canvas.height = 30;
+    const d = FLEXBAR.prices[sym];
+    const isUp = d.change24h >= 0;
+    const pts = Array.from({length:20}, (_,i) => d.price * (1 + (Math.sin(i*0.8 + sym.charCodeAt(0)) * 0.03)));
+    const min = Math.min(...pts), max = Math.max(...pts);
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = (i / (pts.length - 1)) * 80;
+      const y = 28 - ((p - min) / (max - min + 0.001)) * 26;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = isUp ? '#00e5a0' : '#ff4560';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+buildMarketList();
+
+// ── Mini chart ──
+(function() {
+  const canvas = document.getElementById('miniChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 300; canvas.height = 80;
+  const pts = Array.from({length: 40}, (_, i) => 67000 + Math.sin(i * 0.4) * 600 + i * 12 + Math.random() * 200);
+  const min = Math.min(...pts), max = Math.max(...pts);
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = (i / (pts.length - 1)) * 300;
+    const y = 75 - ((p - min) / (max - min)) * 70;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#00e5a0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Fill
+  ctx.lineTo(300, 80); ctx.lineTo(0, 80); ctx.closePath();
+  ctx.fillStyle = 'rgba(0,229,160,0.08)';
+  ctx.fill();
+})();
+
+// ── Live hero price update ──
+FLEXBAR.onPriceUpdate(prices => {
+  const p = prices.BTC.price;
+  document.getElementById('hero-price').textContent = FLEXBAR.fmt.price(p);
+  const chg = prices.BTC.change24h;
+  const el = document.getElementById('hero-chg');
+  el.textContent = FLEXBAR.fmt.pct(chg) + ' اليوم';
+  el.className = chg >= 0 ? 'up' : 'down';
+  el.style.fontSize = '12px';
+
+  buildMarketList();
+});
+</script>
+</body>
+</html>
